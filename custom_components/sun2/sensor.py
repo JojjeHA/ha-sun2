@@ -85,6 +85,7 @@ from .const import (
     STATE_SOL_NOON,
     SUNSET_ELEV,
 )
+from .daylight import daylight_hours
 from .helpers import (
     Num,
     Sun2Entity,
@@ -838,6 +839,20 @@ class Sun2PeriodOfTimeSensor(Sun2SensorEntityWithEvent[float]):
         if self._event == "daylight":
             start = self._dawn(dt, self._solar_depression)
             end = self._dusk(dt, self._solar_depression)
+            if self.entity_description.key == "daylight" and self._tzi is not None:
+                try:
+                    return daylight_hours(
+                        dt,
+                        self._tzi,
+                        self._loc.observer,
+                        self._east_obs_elv,
+                        self._west_obs_elv,
+                        start,
+                        end,
+                    )
+                except (ArithmeticError, ValueError, TypeError):
+                    LOGGER.exception("Cannot calculate daylight for %s", dt)
+                    return None
         else:
             start = self._dusk(dt, self._solar_depression)
             end = self._dawn(dt + ONE_DAY, self._solar_depression)

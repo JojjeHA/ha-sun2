@@ -238,7 +238,10 @@ def sun2_data(hass: HomeAssistant) -> Sun2Data:
 def hours_to_hms(hours: Num | None) -> str | None:
     """Convert hours to HH:MM:SS string."""
     try:
-        return str(timedelta(seconds=int(cast(Num, hours) * 3600)))
+        seconds = int(cast(Num, hours) * 3600)
+        if seconds >= 86400:
+            return f"{seconds // 3600}:{seconds // 60 % 60:02}:{seconds % 60:02}"
+        return str(timedelta(seconds=seconds))
     except TypeError:
         return None
 
