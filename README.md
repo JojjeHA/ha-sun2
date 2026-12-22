@@ -14,9 +14,14 @@ Then add one or more locations with desired sensors either via YAML, the UI or b
 
 ## Beta 4.0.0b6
 
-This first fork beta updates project metadata and documentation. Sensor calculations
-remain unchanged from upstream 4.0.0b5. Daylight duration can still be unknown
-during polar day or polar night.
+Daylight now measures the time the sun is up between two local midnights.
+An ordinary sunrise and sunset retain their Astral times. When daylight crosses
+midnight or a time is missing, Sun2 estimates the illuminated intervals from
+solar elevation using the configured horizons. A full polar day normally gives
+24 hours and polar night gives 0. Clock changes affect elapsed hours.
+
+This change applies to **Daylight** only. Individual sunrise, sunset and twilight
+events may still be absent. Night continues to measure sunset to the next sunrise.
 
 ## Installation
 
@@ -253,7 +258,7 @@ These are all disabled by default.
 
 Type | Description
 -|-
-Daylight | The amount of time between sunrise and sunset
+Daylight | Total time the sun is up on the local calendar date
 Civil Daylight | The amount of time between dawn and dusk
 Nautical Daylight | The amount of time between nautical dawn and nautical dusk
 Astronomical Daylight | The amount of time between astronomical dawn and astronomical dusk
