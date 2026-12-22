@@ -36,9 +36,11 @@ replace Astral's individual event calculations.
 
 ## Installation
 
-For the development version, use the manual instructions below with the
-[beta branch](https://github.com/JojjeHA/ha-sun2/tree/beta/custom_components/sun2).
-The default branch may contain a different version.
+Version `4.0.0b6` is the first planned public beta of this fork.
+Use the release version once it is published. The default branch may still contain
+the upstream stable version. For development testing before publication, use the
+[beta branch](https://github.com/JojjeHA/ha-sun2/tree/beta/custom_components/sun2)
+and the manual installation instructions below.
 
 <details>
 <summary>With HACS</summary>
@@ -58,18 +60,24 @@ You can use HACS to manage the installation and provide update notifications.
    [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JojjeHA&repository=ha-sun2&category=integration)
 
 
-1. Download the integration using the appropriate button.
+2. Select version `4.0.0b6` when downloading or redownloading the integration
+   after the pre-release is published. If the beta is not offered, use the manual
+   installation instructions with the matching release source.
+3. Restart Home Assistant.
 
 </details>
 
 <details>
 <summary>Manual</summary>
 
-Place a copy of the files from [`custom_components/sun2`](custom_components/sun2)
+Download the complete repository source archive for the desired version.
+Place the complete `custom_components/sun2` directory from that archive
 in `<config>/custom_components/sun2`,
 where `<config>` is your Home Assistant configuration directory.
 
->__NOTE__: When downloading, make sure to use the `Raw` button from each file's page.
+Copy the entire integration directory, including translations and newly added
+modules. Do not mix files from different versions. Restart Home Assistant after
+installation.
 
 </details>
 
@@ -77,7 +85,44 @@ After it has been downloaded you will need to restart Home Assistant.
 
 ### Versions
 
-This custom integration supports HomeAssistant versions 2024.12.0 or newer.
+The inherited minimum Home Assistant version is 2024.12.0
+(see `hacs.json`). The automated test suite for this beta targets Home Assistant
+2026.12.0 with Python 3.14. Earlier versions have not been retested for this fork.
+
+### Beta testing
+
+- Make a full Home Assistant backup before installing or switching from upstream
+  Sun2. Both versions use the same domain and directory. Retain the backup and
+  avoid removing existing config entries or history unnecessarily.
+- Add Sun2 from **Settings > Devices & services > Add integration**. To enable
+  the daylight duration sensor, open the Sun2 device and enable **Daylight**
+  under its disabled entities.
+- For high-latitude testing, add a separate location such as Kiruna with its
+  correct coordinates and time zone. Enable the duration and twilight sensors
+  that you want to compare.
+- Verify setup, entity names, state and attributes, changes at local midnight,
+  restart/reload, and automation behavior if using phase or elevation sensors.
+- Review Home Assistant logs for errors or excessive updates. When reporting
+  a problem, include the integration version, Home Assistant version, affected
+  sensor, location/time zone (approximate coordinates are sufficient), observer
+  horizon settings, relevant date and sanitized logs.
+
+### Known limitations
+
+- Individual event times still come from Astral. A missing event can yield
+  null date-specific attributes and a future main timestamp, or an unknown state
+  when nothing is found in the next 365 days. Very short or unusual solar
+  events are subject to Astral's accuracy.
+- Duration sensors use the configured local time zone. Twilight day lengths
+  are cumulative within the local calendar day. Night lengths refer to the
+  interval spanning the following morning, so day and night for the same date
+  need not add to exactly 24 hours.
+- The automated suite exercises duration and timestamp calculations, including
+  polar conditions and clock changes. The integration still needs beta feedback
+  from actual Home Assistant installations, especially for entity migration,
+  scheduling and phase/binary sensor performance.
+
+See [CHANGELOG.md](CHANGELOG.md) for the changes in this fork.
 
 ## Services
 
@@ -242,7 +287,7 @@ If the date is not present, the result will be the sun's elevation at the given 
 If the date is present, it will be used and the result will be the sun's elevation at the given time on the given date.
 Also in this case, the `sensor` entity will not have `yesterday`, `today` and `tomorrow` attributes.
 
-## Aditional Sensors
+## Additional Sensors
 
 Besides the sensors described above, the following will also be created automatically. Simply enable or disable these entities as desired.
 
