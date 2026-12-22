@@ -1,4 +1,5 @@
 """Sun2 Sensor."""
+
 from __future__ import annotations
 
 from abc import abstractmethod

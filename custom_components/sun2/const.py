@@ -1,4 +1,5 @@
 """Constants for Sun2 integration."""
+
 from datetime import timedelta
 import logging
 
