@@ -1,11 +1,28 @@
 # <img src="https://brands.home-assistant.io/sun2/icon.png" alt="Sun2 Sensor" width="50" height="50"/> Sun2 Sensor
 
-Creates sensors that provide information about various sun related events.
+Sun2 calculates local sunrise, sunset, daylight duration and solar position.
+
+This fork is maintained by [JojjeHA](https://github.com/JojjeHA/ha-sun2).
+It builds on [Sun2 by pnbruckner](https://github.com/pnbruckner/ha-sun2) and the work of its contributors.
+Please [report issues with this fork here](https://github.com/JojjeHA/ha-sun2/issues).
+
+> Both projects use the `sun2` domain. Install only one at a time.
+> Back up your Home Assistant configuration before switching.
 
 Follow the installation instructions below.
 Then add one or more locations with desired sensors either via YAML, the UI or both.
 
+## Beta 4.0.0b6
+
+This first fork beta updates project metadata and documentation. Sensor calculations
+remain unchanged from upstream 4.0.0b5. Daylight duration can still be unknown
+during polar day or polar night.
+
 ## Installation
+
+For the development version, use the manual instructions below with the
+[beta branch](https://github.com/JojjeHA/ha-sun2/tree/beta/custom_components/sun2).
+The default branch may contain a different version.
 
 <details>
 <summary>With HACS</summary>
@@ -14,15 +31,15 @@ Then add one or more locations with desired sensors either via YAML, the UI or b
 
 You can use HACS to manage the installation and provide update notifications.
 
-1. Add this repo as a [custom repository](https://hacs.xyz/docs/faq/custom_repositories/).
+1. Add this repository as a custom repository with the **Integration** category.
    It should then appear as a new integration. Click on it. If necessary, search for "sun2".
 
    ```text
-   https://github.com/pnbruckner/ha-sun2
+   https://github.com/JojjeHA/ha-sun2
    ```
    Or use this button:
    
-   [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=pnbruckner&repository=ha-sun2&category=integration)
+   [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JojjeHA&repository=ha-sun2&category=integration)
 
 
 1. Download the integration using the appropriate button.
