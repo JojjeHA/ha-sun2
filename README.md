@@ -14,14 +14,25 @@ Then add one or more locations with desired sensors either via YAML, the UI or b
 
 ## Beta 4.0.0b6
 
-Daylight now measures the time the sun is up between two local midnights.
-An ordinary sunrise and sunset retain their Astral times. When daylight crosses
-midnight or a time is missing, Sun2 estimates the illuminated intervals from
-solar elevation using the configured horizons. A full polar day normally gives
-24 hours and polar night gives 0. Clock changes affect elapsed hours.
+All eight daylight and night duration sensors handle continuous light, darkness
+and days with missing twilight events.
 
-This change applies to **Daylight** only. Individual sunrise, sunset and twilight
-events may still be absent. Night continues to measure sunset to the next sunrise.
+- Daylight and the three twilight daylight sensors cover the local date
+  from midnight to midnight.
+- Night and the three twilight night sensors keep their evening-to-next-morning
+  convention. When a normal sunset/dusk and following sunrise/dawn are
+  unavailable or span a boundary, they measure darkness from local noon to
+  the following local noon.
+- Ordinary event pairs use the original Astral duration. Edge cases estimate
+  intervals using solar elevation, observer horizons and refraction.
+- A full interval is normally 24 hours. Clock changes affect elapsed hours.
+- Timestamp sensors retain the original behavior of showing today's event
+  or a future event within one year when today's event is absent. The
+  future-event search now handles location changes and skipped dates.
+
+An absent event remains absent in its date-specific attributes. The duration
+sensors can still calculate the length of the interval. This beta does not
+replace Astral's individual event calculations.
 
 ## Installation
 
@@ -259,13 +270,13 @@ These are all disabled by default.
 Type | Description
 -|-
 Daylight | Total time the sun is up on the local calendar date
-Civil Daylight | The amount of time between dawn and dusk
-Nautical Daylight | The amount of time between nautical dawn and nautical dusk
-Astronomical Daylight | The amount of time between astronomical dawn and astronomical dusk
-Night | The amount of time between sunset and sunrise of the next day
-Civil Night | The amount of time between dusk and dawn of the next day
-Nautical Night | The amount of time between nautical dusk and nautical dawn of the next day
-Astronomical Night | The amount of time between astronomical dusk and astronomical dawn of the next day
+Civil Daylight | Total time above the civil twilight threshold on the local calendar date
+Nautical Daylight | Total time above the nautical twilight threshold on the local calendar date
+Astronomical Daylight | Total time above the astronomical twilight threshold on the local calendar date
+Night | Darkness from local noon to the following noon (normally sunset to sunrise)
+Civil Night | Time below the civil twilight threshold from local noon to the following noon
+Nautical Night | Time below the nautical twilight threshold from local noon to the following noon
+Astronomical Night | Time below the astronomical twilight threshold from local noon to the following noon
 
 ### Other Sensors
 
