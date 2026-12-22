@@ -607,10 +607,12 @@ class Sun2ElevationAtTimeSensor(Sun2SensorEntityWithYTT[float]):
 class Sun2SensorEntityWithUpdate(Sun2SensorEntityWithYTT[_T]):
     """Sun2 Sensor Entity with update methods."""
 
+    _last_update_date: date | None = None
+
     async def _update(self, cur_dttm: datetime, requested: bool) -> None:
         """Update state."""
         cur_date = self._as_tz(cur_dttm).date()
-        if self._first_update:
+        if self._first_update or self._last_update_date != cur_date - ONE_DAY:
             self._yesterday = self._astral_event(cur_date - ONE_DAY)
             self._today = self._astral_event(cur_date)
         else:
@@ -618,6 +620,7 @@ class Sun2SensorEntityWithUpdate(Sun2SensorEntityWithYTT[_T]):
             self._today = self._tomorrow
         self._tomorrow = self._astral_event(cur_date + ONE_DAY)
         self._attr_native_value = self._today
+        self._last_update_date = cur_date
 
     @abstractmethod
     def _astral_event(self, dt: date) -> _T | None:
@@ -669,83 +672,48 @@ class Sun2PointInTimeSensor(Sun2SensorEntityWithEvent[datetime]):
         super().__init__(sun2_entity_params, entity_description, name=name)
 
     async def _update(self, cur_dttm: datetime, requested: bool) -> None:
-        """Update state."""
+        """Use today's event, or search for the next date on which it occurs."""
         cur_date = self._as_tz(cur_dttm).date()
+        if self._first_update or (
+            self._last_update_date is not None and cur_date < self._last_update_date
+        ):
+            self._future_date = None
+            self._future_value = None
 
-        # Did last update result in checking for a future event?
-        if self._future_date:
-            # Yes. That means self._today & self._tomorrow were both None.
-
-            # TODO: Remove these assert's.
-            assert not self._today and not self._tomorrow
-
-            # No need to use parent's _update method. However, still need to set
-            # yesterday to "yesterday's today", which in this case is None.
-            self._yesterday = None
-
-            # Did last check find a future event?
-            if self._future_value:
-                # Yes. That means the sensor's state was set to that future value. I.e.,
-                # it was determined the next event happens sometime in the future, but
-                # somewhere beyond yesterday's tomorrow (i.e., today.)
-
-                # TODO: Remove these assert's.
-                assert self._attr_native_value == self._future_value
-
-                # Has tomorrow made it to that future date?
-                if cur_date + ONE_DAY == self._future_date:
-                    self._tomorrow = self._future_value
-                    self._future_date = None
-                    self._future_value = None
-            else:
-                # No. The sensor's state is None (aka, unknown.) Also, warning has
-                # already been issued that event does not occur within the next year.
-
-                # TODO: Remove these assert's.
-                assert not self._attr_native_value
-
-                # Check one more day.
-                self._check_for_future_event(self._future_date + ONE_DAY)
-            return
-
-        # No. Continue normally.
         await super()._update(cur_dttm, requested)
-        if self._today:
+        if self._today is not None or self._tomorrow is not None:
+            self._attr_native_value = self._today or self._tomorrow
+            self._future_date = None
+            self._future_value = None
             return
 
-        # Event does not happen today. Does it happen tomorrow?
-        if self._tomorrow:
-            self._attr_native_value = self._tomorrow
-            return
-
-        # Event does not occur today or tomorrow.
-        # Look for next time the event occurs in the future up to one year beyond today,
-        # starting with the day after tomorrow.
-        self._future_date = cur_date + ONE_DAY
-        try_until = dt_util.utcnow() + MAX_UPDATE_TIME
-        for _ in range(365):
-            self._check_for_future_event(self._future_date + ONE_DAY)
-            if self._future_value:
+        search_start = cur_date + 2 * ONE_DAY
+        search_end = cur_date + 365 * ONE_DAY
+        if self._future_date is not None and self._future_date >= search_start:
+            if self._future_value is not None and self._future_date <= search_end:
                 self._attr_native_value = self._future_value
                 return
+            if self._future_value is None:
+                search_start = max(search_start, self._future_date + ONE_DAY)
 
+        # Cache the searched range, including dates on which no event occurs.
+        # Give other tasks a turn at least every MAX_UPDATE_TIME.
+        try_until = dt_util.utcnow() + MAX_UPDATE_TIME
+        chk_date = search_start
+        while chk_date <= search_end:
+            self._future_date = chk_date
+            self._future_value = self._astral_event(chk_date)
+            if self._future_value is not None:
+                self._attr_native_value = self._future_value
+                return
             if dt_util.utcnow() >= try_until:
-                # Give someone else a turn!
                 await asyncio.sleep(0)
                 try_until = dt_util.utcnow() + MAX_UPDATE_TIME
+            chk_date += ONE_DAY
 
-        LOGGER.warning("%s does not occur within the next year", self._log_name)
-
-    def _check_for_future_event(self, chk_date: date) -> None:
-        """Check if event happens on future date."""
-        self._future_date = chk_date
-        self._future_value = self._astral_event(chk_date)
-        if self._future_value:
-            LOGGER.debug(
-                "%s: Does not occur again until %s",
-                self._log_name,
-                self._dttm_2_str(self._future_value),
-            )
+        self._attr_native_value = None
+        if self._first_update:
+            LOGGER.warning("%s does not occur within the next year", self._log_name)
 
     def _astral_event(self, dt: date) -> datetime | None:
         """Return astral event result."""
@@ -836,29 +804,26 @@ class Sun2PeriodOfTimeSensor(Sun2SensorEntityWithEvent[float]):
 
     def _astral_event(self, dt: date) -> float | None:
         """Return astral event result."""
-        if self._event == "daylight":
-            start = self._dawn(dt, self._solar_depression)
-            end = self._dusk(dt, self._solar_depression)
-            if self.entity_description.key == "daylight" and self._tzi is not None:
-                try:
-                    return daylight_hours(
-                        dt,
-                        self._tzi,
-                        self._loc.observer,
-                        self._east_obs_elv,
-                        self._west_obs_elv,
-                        start,
-                        end,
-                    )
-                except (ArithmeticError, ValueError, TypeError):
-                    LOGGER.exception("Cannot calculate daylight for %s", dt)
-                    return None
-        else:
-            start = self._dusk(dt, self._solar_depression)
-            end = self._dawn(dt + ONE_DAY, self._solar_depression)
-        if not start or not end:
+        night = self._event == "night"
+        dawn = self._dawn(dt + ONE_DAY if night else dt, self._solar_depression)
+        dusk = self._dusk(dt, self._solar_depression)
+        if self._tzi is None:
             return None
-        return (end - start).total_seconds() / 3600
+        try:
+            return daylight_hours(
+                dt,
+                self._tzi,
+                self._loc.observer,
+                self._east_obs_elv,
+                self._west_obs_elv,
+                dawn,
+                dusk,
+                depression=self._solar_depression,
+                night=night,
+            )
+        except (ArithmeticError, ValueError, TypeError):
+            LOGGER.exception("Cannot calculate %s for %s", self._event, dt)
+            return None
 
 
 class Sun2MinMaxElevationSensor(Sun2SensorEntityWithUpdate[float]):

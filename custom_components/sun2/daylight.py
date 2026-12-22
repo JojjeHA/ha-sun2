@@ -1,11 +1,11 @@
-"""Measure daylight on local dates without an ordinary sunrise/sunset pair."""
+"""Measure light and darkness across local calendar boundaries."""
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from functools import cache
 from math import isfinite
 
-from astral import Observer
+from astral import Depression, Observer
 from astral.sun import (
     SUN_APPARENT_RADIUS,
     adjust_to_horizon,
@@ -17,14 +17,16 @@ from astral.sun import (
 Height = float | tuple[float, float]
 
 
-def _threshold(height: Height) -> float:
+def _threshold(height: Height, depression: float | str = SUN_APPARENT_RADIUS) -> float:
     """Use Astral's transit horizon, including refraction exactly once."""
     adjustment = (
         adjust_to_obscuring_feature(height)
         if isinstance(height, tuple)
         else adjust_to_horizon(height)
     )
-    depression = SUN_APPARENT_RADIUS + adjustment
+    if isinstance(depression, str):
+        depression = Depression[depression.upper()].value
+    depression += adjustment
     limit = -depression - refraction_at_zenith(90 + depression)
     if not isfinite(limit):
         raise ValueError("Invalid solar horizon")
@@ -50,10 +52,14 @@ def daylight_hours(
     west: Height,
     sunrise: datetime | None,
     sunset: datetime | None,
+    *,
+    depression: float | str = SUN_APPARENT_RADIUS,
+    night: bool = False,
 ) -> float | None:
-    """Sum illuminated intervals, even when sunset precedes sunrise locally."""
-    start = datetime.combine(day, time(), zone).astimezone(UTC)
-    finish = datetime.combine(day + timedelta(days=1), time(), zone).astimezone(UTC)
+    """Sum light from midnight to midnight, or darkness from noon to noon."""
+    boundary = time(12) if night else time()
+    start = datetime.combine(day, boundary, zone).astimezone(UTC)
+    finish = datetime.combine(day + timedelta(days=1), boundary, zone).astimezone(UTC)
     seconds = int((finish - start).total_seconds())
     if seconds <= 0:
         return None
@@ -65,10 +71,18 @@ def daylight_hours(
             raise ValueError("Invalid solar elevation")
         return value
 
-    rising, setting = _threshold(east), _threshold(west)
-    # A previous sunset may spill past midnight even when today's pair
-    # looks ordinary. A dark boundary on both sides rules out extra light.
-    if (
+    rising, setting = _threshold(east, depression), _threshold(west, depression)
+    # Preserve ordinary Astral event durations only if the local boundaries
+    # are in the opposite phase. Otherwise an additional light or darkness
+    # interval may cross one of the boundaries.
+    if night and (
+        sunrise is not None
+        and sunset is not None
+        and start <= sunset < sunrise < finish
+        and min(angle(0), angle(seconds)) > max(rising, setting)
+    ):
+        return (sunrise - sunset).total_seconds() / 3600
+    if not night and (
         sunrise is not None
         and sunset is not None
         and start <= sunrise < sunset < finish
@@ -104,4 +118,4 @@ def daylight_hours(
             else:
                 hi = mid
         total += hi - left if lit else right - hi
-    return total / 3600
+    return (seconds - total if night else total) / 3600
