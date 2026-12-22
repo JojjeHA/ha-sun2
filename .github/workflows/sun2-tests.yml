@@ -36,13 +36,4 @@ jobs:
           python-version: "3.14"
       - run: python -m pip install ruff==0.14.10
       - run: ruff check custom_components/sun2 tests
-      - run: ruff format --check tests
-      - name: Report existing Sun2 formatting differences
-        run: |
-          status=0
-          ruff format --check custom_components/sun2 || status=$?
-          if [ "$status" -eq 1 ]; then
-            echo "::warning::Existing Sun2 formatting differences. See file list above."
-          else
-            exit "$status"
-          fi
+      - run: ruff format --check custom_components/sun2 tests
