@@ -249,6 +249,12 @@
     },
     "entity": {
         "binary_sensor": {
+            "daylight": {
+                "name": "Dagsljus",
+                "state_attributes": {
+                    "next_change": {"name": "Nästa ändring"}
+                }
+            },
             "elevation": {
                 "state_attributes": {
                     "next_change": {"name": "Nästa ändring"}

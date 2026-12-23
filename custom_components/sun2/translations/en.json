@@ -249,6 +249,12 @@
     },
     "entity": {
         "binary_sensor": {
+            "daylight": {
+                "name": "Daylight",
+                "state_attributes": {
+                    "next_change": {"name": "Next change"}
+                }
+            },
             "elevation": {
                 "state_attributes": {
                     "next_change": {"name": "Next change"}
