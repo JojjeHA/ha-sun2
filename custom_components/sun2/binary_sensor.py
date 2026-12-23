@@ -37,6 +37,7 @@ class Sun2ElevationBinarySensor(Sun2EntityWithElvAdjs, BinarySensorEntity):
     """Sun2 Elevation Binary Sensor."""
 
     _use_nxt_dir_chg: bool = False
+    _warn_long_gap = True
 
     def __init__(
         self,
@@ -71,7 +72,11 @@ class Sun2ElevationBinarySensor(Sun2EntityWithElvAdjs, BinarySensorEntity):
         self._attr_icon = ICON_ABOVE if self._attr_is_on else ICON_BELOW
 
         if nxt_chg := await self._get_nxt_chg():
-            if nxt_chg - cur_dttm > ONE_DAY and self.hass.state == CoreState.running:
+            if (
+                self._warn_long_gap
+                and nxt_chg - cur_dttm > ONE_DAY
+                and self.hass.state == CoreState.running
+            ):
                 LOGGER.warning(
                     "%s: Sun elevation will not reach %f again until %s",
                     self._log_name,
@@ -86,10 +91,14 @@ class Sun2ElevationBinarySensor(Sun2EntityWithElvAdjs, BinarySensorEntity):
             )
         self._schedule_update(nxt_chg)
 
+    def _get_crossing(self) -> datetime | None:
+        """Return the crossing on the current solar arc."""
+        return self._time_at_elevation(self._threshold)
+
     def _get_cur_state(self, cur_dttm: datetime) -> bool:
         """Get current sensor state."""
         if self._first_update:
-            if (nxt_chg := self._time_at_elevation(self._threshold)) is None:
+            if (nxt_chg := self._get_crossing()) is None:
                 # Sun doesn't cross threshold today. Base current state on solar
                 # elevation. Since astral package ignores microseconds when determining
                 # solar elevation, round current time to nearest second.
@@ -118,7 +127,7 @@ class Sun2ElevationBinarySensor(Sun2EntityWithElvAdjs, BinarySensorEntity):
         start = dt_util.utcnow()
         for _ in range(365 * 2):
             self._change_sun_direction()
-            if nxt_chg := self._time_at_elevation(self._threshold):
+            if nxt_chg := self._get_crossing():
                 return nxt_chg
             if dt_util.utcnow() - start > MAX_UPDATE_TIME:
                 await asyncio.sleep(0)
@@ -126,11 +135,34 @@ class Sun2ElevationBinarySensor(Sun2EntityWithElvAdjs, BinarySensorEntity):
         return None
 
 
+class Sun2DaylightBinarySensor(Sun2ElevationBinarySensor):
+    """Built-in daylight state, using the same events as Rising and Setting."""
+
+    _warn_long_gap = False
+
+    def __init__(self, sun2_entity_params: Sun2EntityParams) -> None:
+        """Initialize the optional built-in sensor."""
+        super().__init__(sun2_entity_params, None, "horizon")
+        self.entity_description = BinarySensorEntityDescription(
+            key="daylight", entity_registry_enabled_default=False
+        )
+        self._attr_translation_key = "daylight"
+
+    def _get_crossing(self) -> datetime | None:
+        """Use exactly the rounded event time reported by the timestamp sensors."""
+        if self._rising:
+            return self._sunrise(self._dt, rnd=True)
+        return self._sunset(self._dt, rnd=True)
+
+
 class Sun2BinarySensorEntrySetup(Sun2EntrySetup):
     """Binary sensor config entry setup."""
 
     def _get_entities(self) -> Iterable[Sun2Entity]:
         """Return entities to add."""
+        # A separate namespace avoids collisions with imported user-defined IDs.
+        self._sun2_entity_params.unique_id = f"{self._entry.entry_id}:daylight"
+        yield Sun2DaylightBinarySensor(self._sun2_entity_params)
         for config in self._entry.options.get(CONF_BINARY_SENSORS, []):
             unique_id = config[CONF_UNIQUE_ID]
             if self._imported:
