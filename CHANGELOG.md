@@ -3,6 +3,15 @@
 Changes in the JojjeHA fork of [Sun2](https://github.com/pnbruckner/ha-sun2).
 The fork starts from upstream 4.0.0b5, including its major sensor reorganization.
 
+## 4.0.0b7 (pre-release)
+
+### Added
+
+- Built-in Daylight binary sensor per location (disabled by default), with
+  sunrise/sunset scheduling, polar day/night support and a next-change attribute.
+- Regression tests for state transitions, startup, location changes, observer
+  horizons, polar conditions and preservation of configured binary sensors.
+
 ## 4.0.0b6 (pre-release)
 
 ### Fixed

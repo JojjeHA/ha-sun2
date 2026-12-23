@@ -12,7 +12,16 @@ Please [report issues with this fork here](https://github.com/JojjeHA/ha-sun2/is
 Follow the installation instructions below.
 Then add one or more locations with desired sensors either via YAML, the UI or both.
 
-## Beta 4.0.0b6
+## Beta 4.0.0b7
+
+Adds an optional built-in Daylight binary sensor for every location. It is
+disabled by default and can be enabled in the entity registry. It is on from
+sunrise until sunset and off otherwise, including during polar night. During
+midnight sun it remains on. It uses the configured observer horizons and
+exposes the next scheduled change when available. Existing duration sensors
+and user-configured elevation binary sensors are unchanged.
+
+### Improvements from 4.0.0b6
 
 All eight daylight and night duration sensors handle continuous light, darkness
 and days with missing twilight events.
@@ -36,7 +45,7 @@ replace Astral's individual event calculations.
 
 ## Installation
 
-Version `4.0.0b6` is the first planned public beta of this fork.
+Version `4.0.0b7` is a pre-release of this fork.
 Use the release version once it is published. The default branch may still contain
 the upstream stable version. For development testing before publication, use the
 [beta branch](https://github.com/JojjeHA/ha-sun2/tree/beta/custom_components/sun2)
@@ -60,7 +69,7 @@ You can use HACS to manage the installation and provide update notifications.
    [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JojjeHA&repository=ha-sun2&category=integration)
 
 
-2. Select version `4.0.0b6` when downloading or redownloading the integration
+2. Select version `4.0.0b7` when downloading or redownloading the integration
    after the pre-release is published. If the beta is not offered, use the manual
    installation instructions with the matching release source.
 3. Restart Home Assistant.
