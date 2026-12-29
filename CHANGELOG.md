@@ -3,6 +3,14 @@
 Changes in the JojjeHA fork of [Sun2](https://github.com/pnbruckner/ha-sun2).
 The fork starts from upstream 4.0.0b5, including its major sensor reorganization.
 
+## 4.0.0b8 (pre-release)
+
+### Fixed
+
+- Use the config entry ID when looking up device names for logging.
+  This resolves the device registry deprecation warning ahead of Home
+  Assistant 2027.8. Older versions retain the previous lookup method.
+
 ## 4.0.0b7 (pre-release)
 
 ### Added
