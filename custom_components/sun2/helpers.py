@@ -344,7 +344,13 @@ class Sun2Entity(Entity, ABC):
         dev_reg = dr.async_get(self.hass)
         assert self.platform.config_entry
         cfg_entry_id = self.platform.config_entry.entry_id
-        dev_entry = dev_reg.async_get_device(identifiers={(DOMAIN, cfg_entry_id)})
+        if hasattr(dev_reg, "async_get_device_by_identifier"):
+            dev_entry = dev_reg.async_get_device_by_identifier(
+                (DOMAIN, cfg_entry_id), cfg_entry_id
+            )
+        else:
+            # Compatibility with Home Assistant versions before 2026.8.
+            dev_entry = dev_reg.async_get_device(identifiers={(DOMAIN, cfg_entry_id)})
         if dev_entry and (dev_name := dev_entry.name_by_user or dev_entry.name):
             return f"{dev_name} {ent_name}"
         return ent_name
