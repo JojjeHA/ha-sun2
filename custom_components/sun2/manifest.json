@@ -5,7 +5,7 @@
   "codeowners": ["@JojjeHA"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/JojjeHA/ha-sun2/blob/beta/README.md",
+  "documentation": "https://github.com/JojjeHA/ha-sun2/blob/master/README.md",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/JojjeHA/ha-sun2/issues",
   "requirements": [],

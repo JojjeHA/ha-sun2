@@ -52,10 +52,10 @@ replace Astral's individual event calculations.
 ## Installation
 
 Version `4.0.0b8` is a pre-release of this fork.
-Use the release version once it is published. The default branch may still contain
-the upstream stable version. For development testing before publication, use the
-[beta branch](https://github.com/JojjeHA/ha-sun2/tree/beta/custom_components/sun2)
-and the manual installation instructions below.
+For this version, use the [tagged release](https://github.com/JojjeHA/ha-sun2/releases/tag/4.0.0b8).
+For development testing, follow the manual installation instructions below
+using the [master branch](https://github.com/JojjeHA/ha-sun2/tree/master/custom_components/sun2).
+The default branch may include changes made after the release.
 
 <details>
 <summary>With HACS</summary>
